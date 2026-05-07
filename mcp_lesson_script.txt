@@ -1,0 +1,31 @@
+Okay, let's talk about MCP. Pretend we have a coffee, we're sitting at a whiteboard, and you have about ten minutes before you have to go.
+
+Here's the problem MCP exists to solve. You have these incredibly capable language models — Claude, GPT, whatever — and on their own, they're kind of like a brilliant friend locked in a room with no phone and no internet. They can think. They can talk. They can reason about anything you tell them. But they can't actually do anything. They can't read your calendar. They can't query your database. They can't make a move in a chess game. And every time someone wanted to plug a model into something real, they had to invent the wiring from scratch — different glue code for OpenAI, different glue code for Anthropic, different glue code for every single tool. It was a mess.
+
+So Anthropic proposed MCP as a standard. The pitch is: USB-C for AI. Instead of every model and every tool needing custom adapters, everyone agrees on one shape of plug. You build your tool once, you expose it through MCP, and now any MCP-compatible client — Claude Desktop, Cursor, Claude Code, the Abacus dot AI platform, custom agents — can use it without you doing anything extra. That's the whole pitch. One protocol, many clients, many servers.
+
+Now, the vocabulary. There are two sides to every MCP conversation. There's a client, which is the thing the human is actually talking to — usually an app with a language model behind it, like Claude Desktop. And there's a server, which is the thing that exposes capabilities. You are usually writing the server. The model, through its client, calls into your server when it needs something done.
+
+Inside a server, you can expose three kinds of things, and this is the part you really need to internalize. I want you to think of them in terms of HTTP, because the analogy is almost perfect.
+
+The first kind is a tool. A tool is like a POST endpoint. It does something. It has side effects. Send this email. Make this move on the board. Charge this credit card. Tools are how the model takes action. When you build an MCP server, most of what you'll write is tools. If you remember nothing else, remember this: tools are verbs.
+
+The second kind is a resource. A resource is like a GET endpoint. It just returns information. The model reads it for context. It's identified by a URI — like game colon slash slash A B C — and when the model wants the contents, it asks the server. Resources are nouns. The thing you'd use a resource for is something the model needs to know but not to change. Documentation. The current state of the world. A file on disk.
+
+The third kind is a prompt. And this one trips people up, because the name is overloaded. An MCP prompt is not a prompt in the "what I type into ChatGPT" sense. It's a reusable, parameterized template that ships with your server. Imagine you've built a tic-tac-toe server, and you want to make sure that when people use it, the model plays well. You can ship a prompt called "play strategically" that explains the right strategy. The user clicks it as a slash command in their client, and it primes the model with the playbook. So: tools are verbs, resources are nouns, prompts are playbooks. Tools, resources, prompts. Verbs, nouns, playbooks. Burn that into your head.
+
+Now, how does a call actually flow? The user types something to Claude. Claude sees what tools are available — the names and descriptions of your tools, no implementation. Claude decides, "ah, I should call make-move with position four." It sends a JSON-RPC message to your server. Your server runs the Python function. The return value is serialized and sent back. Claude reads the result and decides what to say to the user, or whether to call another tool. That's the whole loop. Repeat as needed.
+
+A couple of things follow from that loop, and I want you to feel them in your bones.
+
+First. The model picks tools by reading their descriptions. So your docstrings are not comments. They are the user manual the model reads. Vague docstring? Model picks the wrong tool. Take that seriously.
+
+Second. Every tool result lands in the model's context window. So if you return a fifty-megabyte log file, you've just made the model dumber for the rest of the conversation. Be terse. Return what's needed. Nothing more.
+
+Third. Each tool call is a separate request, but your server is one long-running process. So you can keep state in a global dictionary — like the games dictionary in the example I gave you. The model calls "new game", gets back an ID, then calls "make move" with that ID and a position. That ID is the handle that lets your server find the same game between calls.
+
+That's really the whole conceptual core. Tools, resources, prompts. Client, server. One long-running process, holding state, talking JSON-RPC over a transport. Everything else — stdio versus HTTP, async versus sync, validation, error handling — is just craft layered on top of that mental model.
+
+So here's what I'd do if I were you. Open the tic-tac-toe server file I built for you. Read it top to bottom. You'll recognize every concept I just walked you through, sitting in real code. The "at MCP dot tool" decorators are your verbs. The "at MCP dot resource" is your noun. The "at MCP dot prompt" is your playbook. The games dict is your shared state. Then run the test script, and watch the loop happen. Once you've seen it click once, the rest of the assessment is just deciding what your nouns, your verbs, and your playbooks should be for whatever they ask you to build.
+
+You've got this. Good luck.

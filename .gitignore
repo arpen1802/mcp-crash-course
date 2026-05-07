@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local secrets / env
+.env
+.env.local
+
+# Generated audio
+*.mp3
+*.m4a
+*.wav
+*.aiff
+
+# Piper voice models (if you experiment locally)
+piper_voices/

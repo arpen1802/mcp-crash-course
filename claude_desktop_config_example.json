@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "tic-tac-toe": {
+      "command": "python",
+      "args": [
+        "/ABSOLUTE/PATH/TO/tic_tac_toe_server.py"
+      ]
+    }
+  }
+}
